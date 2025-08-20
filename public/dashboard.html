@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🏦 Análisis de Cola Bancaria - Sistema M/M/c</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #333;
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        padding: 30px;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        font-size: 1.2em;
+        opacity: 0.9;
+      }
+
+      .dashboard {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 25px;
+        padding: 30px;
+      }
+
+      .card {
+        background: white;
+        border-radius: 10px;
+        padding: 25px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        border: 1px solid #eee;
+        transition: transform 0.3s ease;
+      }
+
+      .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      }
+
+      .card h3 {
+        color: #2c3e50;
+        margin-bottom: 20px;
+        font-size: 1.4em;
+        border-bottom: 2px solid #3498db;
+        padding-bottom: 10px;
+      }
+
+      .metric {
+        display: flex;
+        justify-content: space-between;
+        margin: 15px 0;
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 5px;
+      }
+
+      .metric strong {
+        color: #2c3e50;
+      }
+
+      .metric-value {
+        font-weight: bold;
+        color: #3498db;
+      }
+
+      .status-stable {
+        background: linear-gradient(135deg, #27ae60, #2ecc71);
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 1.1em;
+      }
+
+      .status-unstable {
+        background: linear-gradient(135deg, #e74c3c, #c0392b);
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 1.1em;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 20px;
+        color: #7f8c8d;
+      }
+
+      .error {
+        background: #ffebee;
+        color: #c62828;
+        padding: 15px;
+        border-radius: 5px;
+        border-left: 4px solid #c62828;
+      }
+
+      .refresh-btn {
+        background: #3498db;
+        color: white;
+        border: none;
+        padding: 12px 25px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 1em;
+        margin: 10px;
+        transition: background 0.3s ease;
+      }
+
+      .refresh-btn:hover {
+        background: #2980b9;
+      }
+
+      .timestamp {
+        text-align: center;
+        color: #7f8c8d;
+        margin-top: 20px;
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>Sistema de Análisis de Colas Bancarias</h1>
+        <p>Investigación Operativa - Modelo M/M/c en Tiempo Real</p>
+        <button class="refresh-btn" onclick="loadDashboard()">
+          🔄 Actualizar Datos
+        </button>
+      </div>
+
+      <div class="dashboard">
+        <!-- Análisis M/M/c -->
+        <div class="card">
+          <h3>📊 Análisis M/M/c</h3>
+          <div id="mmc-analysis">
+            <div class="loading">Cargando análisis...</div>
+          </div>
+        </div>
+
+        <!-- Estado Actual -->
+        <div class="card">
+          <h3>⏱️ Estado del Sistema</h3>
+          <div id="current-state">
+            <div class="loading">Cargando estado...</div>
+          </div>
+        </div>
+
+        <!-- Métricas Observadas -->
+        <div class="card">
+          <h3>📈 Métricas Observadas</h3>
+          <div id="observed-metrics">
+            <div class="loading">Cargando métricas...</div>
+          </div>
+        </div>
+
+        <!-- Recomendaciones -->
+        <div class="card">
+          <h3>💡 Interpretación Académica</h3>
+          <div id="interpretation">
+            <div class="loading">Analizando resultados...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="timestamp" id="last-update"></div>
+    </div>
+
+    <script>
+      async function loadDashboard() {
+        try {
+          console.log("Cargando dashboard...");
+          const response = await fetch("/api/dashboard/");
+          const data = await response.json();
+
+          if (data.success) {
+            updateMMCAnalysis(data.data.mmcAnalysis);
+            updateCurrentState(data.data.currentState);
+            updateTimestamp();
+          } else {
+            showError("Error cargando datos: " + data.error);
+          }
+        } catch (error) {
+          console.error("Error:", error);
+          showError("Error de conexión: " + error.message);
+        }
+      }
+
+      function updateMMCAnalysis(analysis) {
+        const container = document.getElementById("mmc-analysis");
+
+        if (analysis.error) {
+          container.innerHTML = `<div class="error">⚠️ ${analysis.error}</div>`;
+          return;
+        }
+
+        const statusClass = analysis.stable
+          ? "status-stable"
+          : "status-unstable";
+        console.log(analysis.stable, analysis.status);
+
+        container.innerHTML = `
+                <div class="${statusClass}">
+                    ${analysis.stable}
+                </div>
+                <br>
+                <div class="metric">
+                    <strong>λ (Tasa de llegadas):</strong>
+                    <span class="metric-value">${analysis.lambda} clientes/hora</span>
+                </div>
+                <div class="metric">
+                    <strong>μ (Tasa de servicio):</strong>
+                    <span class="metric-value">${analysis.mu} clientes/hora/cajero</span>
+                </div>
+                <div class="metric">
+                    <strong>c (Cajeros activos):</strong>
+                    <span class="metric-value">${analysis.c} cajeros</span>
+                </div>
+                <div class="metric">
+                    <strong>ρ (Utilización del sistema):</strong>
+                    <span class="metric-value">${analysis.rho}</span>
+                </div>
+                <hr style="margin: 15px 0;">
+                <div class="metric">
+                    <strong>Muestras analizadas:</strong>
+                    <span class="metric-value">${analysis.samplesAnalyzed} tickets</span>
+                </div>
+                <div class="metric">
+                    <strong>Período observado:</strong>
+                    <span class="metric-value">${analysis.hoursObserved} horas</span>
+                </div>
+            `;
+
+        // Actualizar métricas observadas
+        if (analysis.observed) {
+          updateObservedMetrics(analysis.observed);
+        }
+
+        // Actualizar interpretación
+        updateInterpretation(analysis);
+      }
+
+      function updateCurrentState(state) {
+        document.getElementById("current-state").innerHTML = `
+                <div class="metric">
+                    <strong>Clientes en cola:</strong>
+                    <span class="metric-value">${state.waiting}</span>
+                </div>
+                <div class="metric">
+                    <strong>Siendo atendidos:</strong>
+                    <span class="metric-value">${state.inService}</span>
+                </div>
+                <div class="metric">
+                    <strong>Total en sistema:</strong>
+                    <span class="metric-value">${state.total}</span>
+                </div>
+            `;
+      }
+
+      function updateObservedMetrics(observed) {
+        document.getElementById("observed-metrics").innerHTML = `
+                <div class="metric">
+                    <strong>Tiempo promedio de espera:</strong>
+                    <span class="metric-value">${observed.avgWaitingTime} segundos</span>
+                </div>
+                <div class="metric">
+                    <strong>Tiempo promedio de servicio:</strong>
+                    <span class="metric-value">${observed.avgServiceTime} segundos</span>
+                </div>
+                <div class="metric">
+                    <strong>Tiempo total en sistema:</strong>
+                    <span class="metric-value">${observed.avgSystemTime} segundos</span>
+                </div>
+            `;
+      }
+
+      function updateInterpretation(analysis) {
+        let interpretation = "";
+
+        if (analysis.stable) {
+          if (analysis.rhoRaw < 0.7) {
+            interpretation = `
+                        <p><strong>✅ Sistema Eficiente:</strong> La utilización de ${Math.round(analysis.rhoRaw * 100)}% indica que el sistema opera de manera eficiente sin sobrecarga.</p>
+                        <p><strong>📊 Interpretación M/M/c:</strong> Con λ=${analysis.lambda} y μ=${analysis.mu}, el sistema puede manejar la demanda actual.</p>
+                        <p><strong>💡 Recomendación:</strong> El número actual de cajeros (${analysis.c}) es adecuado para la demanda observada.</p>
+                    `;
+          } else if (analysis.rhoRaw < 0.9) {
+            interpretation = `
+                        <p><strong>⚠️ Sistema en Capacidad:</strong> Utilización de ${Math.round(analysis.rhoRaw * 100)}% indica alta carga pero estable.</p>
+                        <p><strong>📊 Análisis:</strong> El sistema está cerca de su límite de capacidad.</p>
+                        <p><strong>💡 Recomendación:</strong> Considerar agregar un cajero adicional durante horas pico.</p>
+                    `;
+          } else {
+            interpretation = `
+                        <p><strong>🚨 Sistema Crítico:</strong> Utilización de ${Math.round(analysis.rhoRaw * 100)}% indica sobrecarga.</p>
+                        <p><strong>📊 Análisis:</strong> Riesgo de colas muy largas y tiempos de espera excesivos.</p>
+                        <p><strong>💡 Recomendación:</strong> Agregar cajero adicional urgentemente.</p>
+                    `;
+          }
+        } else {
+          interpretation = `
+                    <p><strong>❌ Sistema Inestable:</strong> ρ ≥ 1 indica que λ ≥ c×μ</p>
+                    <p><strong>📊 Problema:</strong> La tasa de llegadas supera la capacidad de servicio.</p>
+                    <p><strong>💡 Acción Requerida:</strong> Aumentar número de cajeros inmediatamente.</p>
+                `;
+        }
+
+        document.getElementById("interpretation").innerHTML = interpretation;
+      }
+
+      function updateTimestamp() {
+        const now = new Date().toLocaleString("es-ES");
+        document.getElementById("last-update").textContent =
+          `Última actualización: ${now}`;
+      }
+
+      function showError(message) {
+        const containers = [
+          "mmc-analysis",
+          "current-state",
+          "observed-metrics",
+          "interpretation",
+        ];
+        containers.forEach((id) => {
+          document.getElementById(id).innerHTML =
+            `<div class="error">${message}</div>`;
+        });
+      }
+
+      // Cargar al inicio y cada 30 segundos
+      loadDashboard();
+      setInterval(loadDashboard, 30000);
+
+      console.log("Dashboard iniciado - Actualizándose cada 30 segundos");
+    </script>
+  </body>
+</html>
