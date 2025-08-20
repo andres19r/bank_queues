@@ -3,21 +3,19 @@ import mongoose, { Schema } from "mongoose";
 const ticketSchema = new mongoose.Schema(
   {
     ticket_number: {
-      type: String,
+      type: Number,
       required: [true, "Ticket number is required"],
       unique: true,
     },
-    is_active: {
-      type: Boolean,
-      default: false,
-    },
     service_start_at: { type: Date },
     service_end_at: { type: Date },
-    desk_id: {
-      type: Schema.Types.ObjectId,
-      ref: "Desk",
-      required: true,
-    },
+    handleAt: Date,
+    handleAtDesk: String,
+    // desk_id: {
+    //   type: Schema.Types.ObjectId,
+    //   ref: "Desk",
+    //   default: null
+    // },
     status: {
       type: String,
       default: "waiting",
