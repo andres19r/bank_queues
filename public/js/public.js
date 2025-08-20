@@ -8,8 +8,8 @@ function renderTickets(tickets = []) {
     const lblTicket = document.querySelector(`#lbl-ticket-0${i + 1}`);
     const lblDesk = document.querySelector(`#lbl-desk-0${i + 1}`);
 
-    lblTicket.innerText = `Ticket ${ticket.number}`;
-    lblDesk.innerText = ticket.handleAtDesk;
+    lblTicket.innerText = `Ticket ${ticket.ticket_number}`;
+    lblDesk.innerText = ticket.handleAtDesk || "";
   }
 }
 async function loadCurrentTickets() {

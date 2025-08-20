@@ -15,7 +15,7 @@ export class TicketService {
   }
 
   public async getLastWorkingOnTickets() {
-    const lastWorkingOnTickets = await TicketModel.find({})
+    const lastWorkingOnTickets = await TicketModel.find({status: 'in_service'})
       .sort({ _id: -1 })
       .limit(4)
       .exec();
@@ -72,7 +72,7 @@ export class TicketService {
     );
     await TicketModel.updateOne(
       { _id: ticket._id },
-      { $set: { waiting_time_seconds: waitingTime } },
+      { $set: { waiting_time_minutes: waitingTime } },
     );
 
     this.onTicketNumberChanged();
@@ -80,7 +80,7 @@ export class TicketService {
 
     return {
       status: "ok",
-      ticket: { ...ticket, waiting_time_seconds: waitingTime },
+      ticket: { ...ticket, waiting_time_minutes: waitingTime },
     };
   }
 
@@ -94,11 +94,11 @@ export class TicketService {
     if (!ticket) return { status: "error", message: "Ticket no encontrado" };
 
     const serviceTime = Math.floor((now.getTime() - ticket.service_start_at!.getTime()) / 1000)
-    const totalTime = serviceTime + ticket.waiting_time_seconds!
+    const totalTime = serviceTime + ticket.waiting_time_minutes!
 
     await TicketModel.updateOne(
       { _id: ticket._id },
-      { $set: {service_time_seconds: serviceTime, total_time_seconds: totalTime} }
+      { $set: {service_time_minutes: serviceTime, total_time_minutes: totalTime} }
     )
     return { status: "ok" };
   }

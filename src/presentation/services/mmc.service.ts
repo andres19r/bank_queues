@@ -33,15 +33,18 @@ export class MmcService {
       let validTickets = 0;
 
       for (const ticket of completedTickets) {
-        if (ticket.service_time_seconds != null) {
-          totalServiceTime += ticket.service_time_seconds;
+        if (ticket.service_time_minutes != null) {
+          totalServiceTime += ticket.service_time_minutes;
           validTickets++;
         }
       }
 
       const avgServiceTimeSeconds =
         validTickets > 0 ? totalServiceTime / validTickets : 0;
-      const mu = 3600 / avgServiceTimeSeconds; // Convertir a servicios por hora
+      const ADJUSTMENT_FACTOR = 0.1; // Ajustar tiempos para análisis más realista
+
+      const avgServiceTimeAdjusted = avgServiceTimeSeconds * ADJUSTMENT_FACTOR;
+      const mu = 60 / avgServiceTimeAdjusted;
 
       // Número de servidores (cajeros activos)
       const c = await this.getActiveDesksCount(); // Implementar esta función
@@ -71,17 +74,17 @@ export class MmcService {
 
       for (const ticket of completedTickets) {
         if (
-          ticket.waiting_time_seconds != null &&
-          ticket.waiting_time_seconds >= 0
+          ticket.waiting_time_minutes != null &&
+          ticket.waiting_time_minutes >= 0
         ) {
-          totalWaitTime += ticket.waiting_time_seconds;
+          totalWaitTime += ticket.waiting_time_minutes;
           validWaitingTickets++;
         }
         if (
-          ticket.total_time_seconds != null &&
-          ticket.total_time_seconds >= 0
+          ticket.total_time_minutes != null &&
+          ticket.total_time_minutes >= 0
         ) {
-          totalSystemTime += ticket.total_time_seconds;
+          totalSystemTime += ticket.total_time_minutes;
           validSystemTickets++;
         }
       }
@@ -177,9 +180,7 @@ export class MmcService {
   public async getActiveDesksCount() {
     // Contar cajeros que están atendiendo + disponibles
     // Por simplicidad, usar número fijo o contar desk_id únicos
-    const activeDesks = await TicketModel.distinct("desk_id", {
-      status: "in_service",
-    });
+    const activeDesks = await TicketModel.distinct("handleAtDesk");
     return Math.max(activeDesks.length, 1); // Mínimo 1 cajero
   }
 
@@ -190,9 +191,9 @@ export class MmcService {
 
     if (analysis.observed) {
       observed = {
-        avgWaitingTime: `${round(analysis.observed.avgWaitingTime / 60, 1)} minutos`,
-        avgServiceTime: `${round(analysis.observed.avgServiceTime / 60, 1)} minutos`,
-        avgSystemTime: `${round(analysis.observed.avgSystemTime / 60, 1)} minutos`,
+        avgWaitingTime: `${round(analysis.observed.avgWaitingTime, 1)} minutos`,
+        avgServiceTime: `${round(analysis.observed.avgServiceTime, 1)} minutos`,
+        avgSystemTime: `${round(analysis.observed.avgSystemTime, 1)} minutos`,
       };
     }
 

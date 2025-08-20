@@ -21,9 +21,9 @@ const ticketSchema = new mongoose.Schema(
       default: "waiting",
       enum: ["waiting", "in_service", "completed", "cancelled"],
     },
-    waiting_time_seconds: Number,
-    service_time_seconds: Number,
-    total_time_seconds: Number,
+    waiting_time_minutes: Number,
+    service_time_minutes: Number,
+    total_time_minutes: Number,
     priority: {
       type: Number,
       default: 1,
